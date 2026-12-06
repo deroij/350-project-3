@@ -14,8 +14,12 @@ struct InputComponent {
     InputComponent(EntityID whichEntity) : entity(whichEntity), lastDash(0) {}
     EntityID entity;
     int lastDash;
+    int wallJumpProtection = 0;
     std::bitset<sf::Keyboard::ScancodeCount> keydown;
     std::bitset<sf::Keyboard::ScancodeCount> lastKeydown;
+
+    //Added to help with wall control
+    int wallJumpedFrom = 0;
 };
 
 }  // namespace ECSEngine
