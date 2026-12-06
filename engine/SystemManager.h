@@ -14,6 +14,7 @@ template <typename... Components>
 class System {
 public:
     virtual ~System() = default;
+    //virtual tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) = 0; // For after sceneManager is implemented, changes all systems
     virtual tSystemReturn Run(EngineView<Components...>* scene) = 0;
     virtual const std::string& GetName() const = 0;
 };
