@@ -20,19 +20,31 @@
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
 #include "Scene.h"
+#include "ScrollingComponent.h"
+#include "ScrollingSystem.h"
+
+
+//Randomizer for scrolling speed
+std::mt19937 rng(std::random_device{}());
+std::uniform_int_distribution<int> dist(20, 35);
+std::uniform_int_distribution<int> heightDist(-50, 50);
+
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
     ECSEngine::LocationComponent, ECSEngine::MovementComponent, ECSEngine::CollisionComponent, \
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
-        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
+        ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,        \
+        ECSEngine::ScrollingComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 
 struct TileDef {
     ECSEngine::SpriteID sprite;
-    ECSEngine::Rect bounds;   
+    ECSEngine::Rect bounds;
+    float width;
+    float height;
 };
 
 void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file) {
@@ -65,6 +77,8 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
 
         TileDef def;
         def.sprite = sprites.RegisterTexture(path + image, ECSEngine::Rect{{sx, sy}, sw, sh});
+        def.width = sw;
+        def.height = sh;
         def.bounds = ECSEngine::Rect{{0,0}, 0, 0};
 
         if(dictType == 2){
@@ -129,7 +143,7 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
 
             ECSEngine::SpriteComponent spriteComponent;
             spriteComponent.textureID = it->second.sprite;
-            spriteComponent.bounds = ECSEngine::Rect{{0,0}, tileW, tileH};
+            spriteComponent.bounds = ECSEngine::Rect{{0,0}, it->second.width, it->second.height};
             spriteComponent.worldSpace = true;
             entities.AddComponent(e, spriteComponent);
 
@@ -143,6 +157,14 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
                     cc.doesDamage = true;
                 }
                 entities.AddComponent(e, cc);
+            }
+
+            if (dictType == 3){
+                ECSEngine::ScrollingComponent scrollComp{};
+                scrollComp.scrollSpeed = dist(rng) / 10.0f;
+                scrollComp.height = y;
+                loc.loc.y = y + (static_cast<float>(heightDist(rng)));
+                entities.AddComponent(e, scrollComp);
             }
         }
     }
@@ -173,6 +195,7 @@ int main(int argc, char* argv[]) {
 
     // Load maps
     LoadMap(engine, *scene, gResourcePath, "sky.map");
+    LoadMap(engine, *scene, gResourcePath, "clouds.map");
     LoadMap(engine, *scene, gResourcePath, "world.map");
 
     // Place player
@@ -266,6 +289,7 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::ScrollingSystem<COMPONENTS>>());
 
     engine.AddScene(scene);
 

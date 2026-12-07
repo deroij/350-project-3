@@ -21,6 +21,10 @@ public:
 
         EntityID spawnerID = 0;
 
+        if (!started) {
+            Start();
+        }
+
         for (const auto& entity : entityManager){
             EntityID id = entity.GetID();
 
@@ -39,10 +43,6 @@ public:
                 spawnComp.timeToNextSpawn = spawnComp.timeBetweenSpawns;
                 spawnComp.totalSpawns--;
             }
-        }
-
-        if (!started) {
-            Start();
         }
 
         if (spawnFlag) { // Current system is hardcoded because we only have one spawner, need to add func to entity manager for non-hardcode
