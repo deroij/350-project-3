@@ -1,4 +1,5 @@
 #include "WindowManager.h"
+#include <algorithm>
 
 namespace ECSEngine {
 
@@ -19,9 +20,29 @@ Rect WindowManager::GetWindowBounds() const {
     return r;
  }
 
-void WindowManager::DebugDrawRect(const Rect& r, int red, int green, int blue, int alpha) {}
+void WindowManager::DebugDrawRect(const Rect& r, int red, int green, int blue, int alpha) {
+    Rect screenRect = WorldToWindow(r);
 
-void WindowManager::DebugFrameRect(const Rect& r, int red, int green, int blue, int alpha) {}
+    sf::RectangleShape shape;
+    shape.setPosition({screenRect.topLeft.x, screenRect.topLeft.y});
+    shape.setSize({screenRect.width, screenRect.height});
+    shape.setFillColor(sf::Color(static_cast<uint8_t>(red), static_cast<uint8_t>(green), static_cast<uint8_t>(blue), static_cast<uint8_t>(alpha)));
+
+    mWindow->draw(shape);
+}
+
+void WindowManager::DebugFrameRect(const Rect& r, int red, int green, int blue, int alpha) {
+    Rect screenRect = WorldToWindow(r);
+
+    sf::RectangleShape shape;
+    shape.setPosition({screenRect.topLeft.x, screenRect.topLeft.y});
+    shape.setSize({screenRect.width, screenRect.height});
+    shape.setFillColor(sf::Color::Transparent);
+    shape.setOutlineColor(sf::Color(static_cast<uint8_t>(red), static_cast<uint8_t>(green), static_cast<uint8_t>(blue), static_cast<uint8_t>(alpha)));
+    shape.setOutlineThickness(1.0f);
+
+    mWindow->draw(shape);
+}
 
 Rect WindowManager::WindowToWorld(const Rect& rect) const { 
     Rect out;
@@ -55,7 +76,13 @@ Point2D WindowManager::WorldToWindow(const Point2D& pt) const {
     return out;
  }
 
-void WindowManager::SetCamera(const Point2D& worldPt, const Point2D& screenPt) {}
+void WindowManager::SetCamera(const Point2D& worldPt, const Point2D& screenPt) {
+    auto size = mWindow->getSize();
+
+    mWorldCenter.x = worldPt.x - (screenPt.x - size.x / 2.0f) * mWorldUnitsPerPixel;
+
+    mWorldCenter.y = worldPt.y - (screenPt.y - size.y / 2.0f) * mWorldUnitsPerPixel;
+}
 
 Point2D WindowManager::GetWorldCenter() const { return mWorldCenter; }
 
@@ -65,7 +92,17 @@ void WindowManager::SetWorldCenter(const Point2D& worldCenter) { mWorldCenter = 
 
 void WindowManager::SetWorldScale(float worldUnitsPerPixel) {   mWorldUnitsPerPixel = worldUnitsPerPixel; }
 
-void WindowManager::SetWorldRect(const Rect& worldCameraRect) {}
+void WindowManager::SetWorldRect(const Rect& worldCameraRect) {
+    auto size = mWindow->getSize();
+
+    mWorldCenter.x = worldCameraRect.topLeft.x + worldCameraRect.width / 2.0f;
+    mWorldCenter.y = worldCameraRect.topLeft.y + worldCameraRect.height / 2.0f;
+
+    float scaleX = worldCameraRect.width / size.x;
+    float scaleY = worldCameraRect.height / size.y;
+
+    mWorldUnitsPerPixel = std::max(scaleX, scaleY);
+}
 
 float WindowManager::WindowToWorld(float x) const {
     return x * mWorldUnitsPerPixel; 

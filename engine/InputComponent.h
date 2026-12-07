@@ -18,8 +18,8 @@ struct InputComponent {
     std::bitset<sf::Keyboard::ScancodeCount> keydown;
     std::bitset<sf::Keyboard::ScancodeCount> lastKeydown;
 
-    //Added to help with wall control
-    int wallJumpedFrom = 0;
+    int coyoteTime = 0;
+    int lastWall = 0;
 };
 
 }  // namespace ECSEngine

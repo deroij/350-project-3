@@ -12,18 +12,19 @@
 namespace ECSEngine {
 
 const float kMaxRunVelocity = 6;
+const float kMaxJumpVelocity = 10;
 const float kDashVelocity = 40;
 const float kJumpVelocity = 25;
 const float kGroundRunAcceleration = 1;
 const float kAirRunAcceleration = 0.8f;
-const float kDashInterval = 25;
+const float kDashInterval = 60;
 
 const int kDashCooldown = 30;
 const int kDashFrames = 5;
 
-const float kWallJumpVelocityX = 14;
+const float kWallJumpVelocityX = 10;
 const float kWallJumpVelocityY = 25;
-const int kWallJumpFrames = 16;
+const int kWallJumpFrames = 8;
 
 template <typename... Components>
 class InputSystem : public System<Components...> {
@@ -65,6 +66,17 @@ public:
 
             bool pushingIntoLeftWall = collision.onLeftWall && left;
             bool pushingIntoRightWall = collision.onRightWall && right;
+            if (collision.onGround){
+                input.lastWall = 0;
+                input.coyoteTime = 12;
+                input.wallJumpProtection = 0;
+            } else if (pushingIntoLeftWall){
+                input.lastWall = -1;
+                input.coyoteTime = 12;
+            } else if (pushingIntoRightWall){
+                input.lastWall = 1;
+                input.coyoteTime = 12;
+            }
 
             bool dashPressed = input.keydown[Key::C] && !input.lastKeydown[Key::C];
             if(dashPressed && input.lastDash <= 0 && (left != right)){
@@ -82,38 +94,47 @@ public:
                 }
             }
 
-            if(input.wallJumpProtection > 0){
-                --input.wallJumpProtection;
-            }
             bool wallJumping = input.wallJumpProtection > 0;
 
-            if(jumpPressed && !collision.onGround && movement.velocity.y > 0 && (pushingIntoLeftWall || pushingIntoRightWall)){
+            if(jumpPressed && !collision.onGround && ((pushingIntoLeftWall || pushingIntoRightWall) || (input.lastWall != 0 && input.coyoteTime > 0))){
                 if(pushingIntoLeftWall){
                     auto& sound = soundManager.GetSound("jump");
                     sound.play();
 
                     movement.velocity.x = kWallJumpVelocityX;
-                    input.wallJumpedFrom = -1;
-                } else {
+                } else if (pushingIntoRightWall){
                     auto& sound = soundManager.GetSound("jump");
                     sound.play();
 
                     movement.velocity.x = -kWallJumpVelocityX;
-                    input.wallJumpedFrom = 1;
+                } else if (input.lastWall == -1){
+                    auto& sound = soundManager.GetSound("jump");
+                    sound.play();
+
+                    movement.velocity.x = kWallJumpVelocityX;
+                } else if (input.lastWall == 1){
+                    auto& sound = soundManager.GetSound("jump");
+                    sound.play();
+
+                    movement.velocity.x = -kWallJumpVelocityX;
                 }
 
                 movement.velocity.y = -kWallJumpVelocityY;
                 input.wallJumpProtection = kWallJumpFrames;
                 wallJumping = true;
+                input.coyoteTime = 0;
+                input.lastWall = 0;
             }
 
-            if(!dashing){
+            if(!dashing && !wallJumping){
                 float accel;
                 if(collision.onGround){
                     accel = kGroundRunAcceleration;
-                    input.wallJumpedFrom = 0;
                 } else {
                     accel = kAirRunAcceleration;
+                    if(input.coyoteTime > 0){
+                        --input.coyoteTime;
+                    }
                 }
 
                 if(right && !left){
@@ -124,13 +145,25 @@ public:
                     movement.velocity.x = 0;
                 }
 
-                if (!((input.wallJumpedFrom == -1 && right) || (input.wallJumpedFrom == 1 && left))) {
-                    movement.velocity.x = std::clamp(movement.velocity.x, -kMaxRunVelocity, kMaxRunVelocity);
+                movement.velocity.x = std::clamp(movement.velocity.x, -kMaxRunVelocity, kMaxRunVelocity);
+            }
+
+            if (wallJumping){
+                float accel = 2.5f;
+                if(right && !left){
+                    movement.velocity.x += accel;
+                } else if(left && !right){
+                    movement.velocity.x -= accel;
+                } else {
+                    movement.velocity.x = 0;
                 }
+
+                movement.velocity.x = std::clamp(movement.velocity.x, -kMaxJumpVelocity, kMaxJumpVelocity);
             }
 
             
-            if(jumpPressed && collision.onGround){ 
+            if(jumpPressed && (collision.onGround || input.coyoteTime > 0)){ 
+                input.coyoteTime = 0;
                 auto& sound = soundManager.GetSound("jump");
                 sound.play();
 
@@ -140,6 +173,10 @@ public:
             bool jumpReleased = !jumpDown && jumpWasDown;
             if(jumpReleased && movement.velocity.y < 0){
                 movement.velocity.y = 0;
+            }
+
+            if(input.wallJumpProtection > 0){
+                --input.wallJumpProtection;
             }
 
             input.lastKeydown = input.keydown;
