@@ -29,10 +29,10 @@ public:
             if (system->Run(engine, scene) == kExit)  // system wants to exit
             {
                 std::cout << system->GetName() << " requested exit from system manager\n";
-                return false;
+                return true;
             }
         }
-        return true;
+        return false;
     }
     void AddSystem(std::unique_ptr<System<Components...>>&& system) {
         mSystems.push_back(std::move(system));

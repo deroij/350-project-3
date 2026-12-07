@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Entity.h"
+#include <random>
 
 namespace ECSEngine {
 
@@ -40,6 +41,10 @@ public:
             }
         }
 
+        if (!started) {
+            Start();
+        }
+
         if (spawnFlag) { // Current system is hardcoded because we only have one spawner, need to add func to entity manager for non-hardcode
             auto& spawnComp = entityManager.template GetComponent<SpawnComponent>(spawnerID);
             auto& locComp = entityManager.template GetComponent<LocationComponent>(spawnerID);
@@ -62,12 +67,23 @@ public:
             cc.previousCollisionBox = Rect{{0,0}, 64, 64};
             entityManager.template AddComponent<CollisionComponent>(newEntityID, cc);
 
-            float direction = ((spawnComp.totalSpawns % 4) - 2) * 2.0f;
+            float direction = static_cast<float>(dist(rng));
             entityManager.template AddComponent<MovementComponent>(newEntityID, MovementComponent{Point2D{direction, 1.0f}});
             entityManager.template AddComponent<GravityComponent>(newEntityID, GravityComponent{Point2D{0, 1}});
         }
 
         return kContinue;
+    }
+private:
+    bool started = false;
+    std::mt19937 rng;
+    std::uniform_int_distribution<int> dist;
+
+    void Start() {
+        rng = std::mt19937(std::random_device{}());
+        dist = std::uniform_int_distribution<int>(-10, 10);
+
+        started = true;
     }
 };
 

@@ -120,9 +120,14 @@ public:
                             if (wasAbove || (!wasBelow && collisionBox.topLeft.y < otherCollisionBox.topLeft.y)) {
                                 locComp.loc.y -= overlapY;
                                 collisionComp.onGround = true;
-                                if (!isPlayer){
+                                if (!isPlayer && entityManager.template HasComponent<MovementComponent>(id)){
                                     auto& movement = entityManager.template GetComponent<MovementComponent>(id);
-                                    movement.velocity.y = movement.velocity.y * -0.5f;
+                                    if (movement.velocity.y > 0.01f) {
+                                        movement.velocity.y = movement.velocity.y * -0.3f; // Bounce off the ground
+                                    }
+                                    else {
+                                        movement.velocity.y = 0.0f; // Stop the downward movement
+                                    }
                                 } else {
                                     if (!collisionComp.wasOnGround){
                                         auto& sound = soundManager.GetSound("land");
@@ -140,14 +145,11 @@ public:
                         }
                         collisionBox.topLeft.x = locComp.loc.x;
                         collisionBox.topLeft.y = locComp.loc.y;
-                        //jitter was happening with the player
                     }
                 }
                 else { 
-                    bool hasCollided = false;
-                    if (CheckCollision(collisionBox, otherCollisionBox) && !hasCollided) {
+                    if (CheckCollision(collisionBox, otherCollisionBox)) {
                         if (isPlayer) {
-                            hasCollided = true;
                             entityManager.RemoveEntity(otherId);
                             score += 11;
 
@@ -155,7 +157,6 @@ public:
                             sound.play();
                         }
                         else if (entityManager.template HasComponent<InputComponent>(otherId)) {
-                            hasCollided = true;
                             entityManager.RemoveEntity(id);
                             score += 11;
 
@@ -168,55 +169,61 @@ public:
                             auto& otherMovement = entityManager.template GetComponent<MovementComponent>(otherId);
                             auto& otherLocComp = entityManager.template GetComponent<LocationComponent>(otherId);
 
-                            float overlapX = std::min(collisionBox.topLeft.x + collisionBox.width,
-                                otherCollisionBox.topLeft.x + otherCollisionBox.width) 
-                                - std::max(collisionBox.topLeft.x, otherCollisionBox.topLeft.x);
+                            float overlapX = std::min(
+                                collisionBox.topLeft.x + collisionBox.width,
+                                otherCollisionBox.topLeft.x + otherCollisionBox.width
+                            ) - std::max(
+                                collisionBox.topLeft.x,
+                                otherCollisionBox.topLeft.x
+                            );
 
-                            float overlapY = std::min(collisionBox.topLeft.y + collisionBox.height,
-                                otherCollisionBox.topLeft.y + otherCollisionBox.height) 
-                                - std::max(collisionBox.topLeft.y,otherCollisionBox.topLeft.y);
+                            float overlapY = std::min(
+                                collisionBox.topLeft.y + collisionBox.height,
+                                otherCollisionBox.topLeft.y + otherCollisionBox.height
+                            ) - std::max(
+                                collisionBox.topLeft.y,
+                                otherCollisionBox.topLeft.y
+                            );
 
-                            if (overlapX < overlapY) {
-                                float separation = overlapX * 0.5f;
+                            if (overlapX > 0 && overlapY > 0) {
+                                if (overlapX < overlapY) {
+                                    float direction = collisionBox.topLeft.x < otherCollisionBox.topLeft.x ? -1.0f : 1.0f;
 
-                                if (collisionBox.topLeft.x < otherCollisionBox.topLeft.x) {
-                                    locComp.loc.x -= separation;
-                                    otherLocComp.loc.x += separation;
+                                    float separation = overlapX * 0.5f;
+
+                                    locComp.loc.x += direction * separation;
+                                    otherLocComp.loc.x -= direction * separation;
+
+                                    float relativeVelocity = movement.velocity.x - otherMovement.velocity.x;
+
+                                    if (relativeVelocity * direction < 0) {
+                                        float velocityA = movement.velocity.x;
+                                        float velocityB = otherMovement.velocity.x;
+
+                                        movement.velocity.x = velocityB * 0.9f;
+                                        otherMovement.velocity.x = velocityA * 0.9f;
+                                    }
                                 }
                                 else {
-                                    locComp.loc.x += separation;
-                                    otherLocComp.loc.x -= separation;
-                                }
+                                    float direction = collisionBox.topLeft.y < otherCollisionBox.topLeft.y ? -1.0f : 1.0f;
 
-                                float velocityA = movement.velocity.x;
-                                float velocityB = otherMovement.velocity.x;
+                                    float separation = overlapY * 0.5f;
 
-                                if ((velocityA - velocityB) * (collisionBox.topLeft.x - otherCollisionBox.topLeft.x) < 0) {
-                                    movement.velocity.x = velocityB * -0.9f;
-                                    otherMovement.velocity.x = velocityA * -0.9f;
-                                }
-                            }
-                            else {
-                                float separation = overlapY * 0.5f;
+                                    locComp.loc.y += direction * separation;
+                                    otherLocComp.loc.y -= direction * separation;
 
-                                if (collisionBox.topLeft.y < otherCollisionBox.topLeft.y) {
-                                    locComp.loc.y -= separation;
-                                    otherLocComp.loc.y += separation;
-                                }
-                                else {
-                                    locComp.loc.y += separation;
-                                    otherLocComp.loc.y -= separation;
-                                }
+                                    float relativeVelocity = movement.velocity.y - otherMovement.velocity.y;
 
-                                float velocityA = movement.velocity.y;
-                                float velocityB = otherMovement.velocity.y;
+                                    if (relativeVelocity * direction < 0) {
+                                        float velocityA = movement.velocity.y;
+                                        float velocityB = otherMovement.velocity.y;
 
-                                if ((velocityA - velocityB) *
-                                    (collisionBox.topLeft.y - otherCollisionBox.topLeft.y) < 0) {
-                                    movement.velocity.y = velocityB * -0.9f;
-                                    otherMovement.velocity.y = velocityA * -0.9f;
+                                        movement.velocity.y = velocityB * 0.9f;
+                                        otherMovement.velocity.y = velocityA * 0.9f;
+                                    }
                                 }
                             }
+
                             collisionBox.topLeft.x = locComp.loc.x;
                             collisionBox.topLeft.y = locComp.loc.y;
 
