@@ -96,7 +96,7 @@ public:
                                 collisionComp.onRightWall = true;
                                 if (!isPlayer && entityManager.template HasComponent<MovementComponent>(id)) {
                                     auto& movement = entityManager.template GetComponent<MovementComponent>(id);
-                                    movement.velocity.x = movement.velocity.x * -0.5;  // Bounce off the wall
+                                    movement.velocity.x = movement.velocity.x * -0.5f;  // Bounce off the wall
                                 } else if (isPlayer) {
                                     if (!collisionComp.wasOnWall){
                                         auto& sound = soundManager.GetSound("slide");
@@ -108,7 +108,7 @@ public:
                                 collisionComp.onLeftWall = true;
                                 if (!isPlayer && entityManager.template HasComponent<MovementComponent>(id)) {
                                     auto& movement = entityManager.template GetComponent<MovementComponent>(id);
-                                    movement.velocity.x = movement.velocity.x * -0.5;  // Bounce off the wall
+                                    movement.velocity.x = movement.velocity.x * -0.5f;  // Bounce off the wall
                                 } else if (isPlayer) {
                                     if (!collisionComp.wasOnWall){
                                         auto& sound = soundManager.GetSound("slide");
@@ -122,7 +122,7 @@ public:
                                 collisionComp.onGround = true;
                                 if (!isPlayer){
                                     auto& movement = entityManager.template GetComponent<MovementComponent>(id);
-                                    movement.velocity.y = 0.1f;
+                                    movement.velocity.y = movement.velocity.y * -0.5f;
                                 } else {
                                     if (!collisionComp.wasOnGround){
                                         auto& sound = soundManager.GetSound("land");
@@ -134,7 +134,7 @@ public:
                                 collisionComp.onCeiling = true;
                                 if (!isPlayer && entityManager.template HasComponent<MovementComponent>(id)) {
                                     auto& movement = entityManager.template GetComponent<MovementComponent>(id);
-                                    movement.velocity.y = movement.velocity.y * -0.5;  // Bounce off the ceiling
+                                    movement.velocity.y = movement.velocity.y * -0.5f;  // Bounce off the ceiling
                                 }
                             }
                         }

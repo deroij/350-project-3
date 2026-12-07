@@ -223,8 +223,8 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < 3; i++){
         auto score = entities.CreateEntity("score" + std::to_string(i));
         ECSEngine::LocationComponent scoreLoc{};
-        scoreLoc.loc.x = 128 - 64*i;
-        scoreLoc.loc.y = 0;
+        scoreLoc.loc.x = static_cast<float>(128 - 64 * i);
+        scoreLoc.loc.y = 0.0f;
         entities.AddComponent(score, scoreLoc);
         
         ECSEngine::SpriteComponent sprite{};
@@ -245,8 +245,8 @@ int main(int argc, char* argv[]) {
     ECSEngine::CameraComponent cameraComp;
     cameraComp.worldUnitsPerPixel = 1.0f;
     cameraComp.speed = 0.1f;
-    cameraComp.position.x = 512;
-    cameraComp.position.y = 384;
+    cameraComp.position.x = 512.0f;
+    cameraComp.position.y = 384.0f;
     cameraComp.hardExclusion = ECSEngine::Rect{{102.4f, 0.0f}, 819.2f, 768.0f};
     cameraComp.softExclusion = ECSEngine::Rect{{307.2f, 0.0f}, 409.6f, 768.0f};
     entities.AddComponent(cameraEntity, cameraComp);

@@ -33,6 +33,7 @@ public:
     virtual SoundManager& GetSoundManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
+    virtual void Ping() = 0;
 };
 
 template <typename... Components>
@@ -67,6 +68,7 @@ public:
 		mScenes.pop_back();
 	}
 
+    void Ping() override {}
 
 private:
     bool ProcessEvents();

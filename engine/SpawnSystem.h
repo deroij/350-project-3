@@ -13,11 +13,12 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override { 
+        engine->Ping();
         auto& entityManager = scene->GetEntityManager();
 
         bool spawnFlag = false;
 
-        EntityID spawnerID;
+        EntityID spawnerID = 0;
 
         for (const auto& entity : entityManager){
             EntityID id = entity.GetID();

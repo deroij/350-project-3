@@ -24,6 +24,7 @@ public:
 	
 	tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override
 	{
+		engine->Ping();
 		auto& entityManager = scene->GetEntityManager();
 
 		for(const auto& entity : entityManager){

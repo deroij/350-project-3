@@ -94,6 +94,8 @@ public:
             size_t storageIndex = mEntities[entity].mComponents[index];
             return GetComponentStorage<T>().mStorage[storageIndex];
         }
+
+        throw std::runtime_error("Entity does not have this component!"); //Needed to remove warning
     }
 
     template <typename T>

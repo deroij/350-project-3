@@ -30,6 +30,7 @@ public:
     }
 
     tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override { 
+        engine->Ping();
         auto& entityManager = scene->GetEntityManager();
         auto& windowManager = scene->GetWindowManager();
         float windowWidth = windowManager.GetWindowBounds().width;

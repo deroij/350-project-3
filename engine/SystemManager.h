@@ -1,9 +1,7 @@
 #pragma once
 
 #include <vector>
-#include <string>
-#include <memory>
-#include <iostream>
+// #include "ECSEngine.h"
 
 namespace ECSEngine {
 
@@ -26,23 +24,23 @@ public:
 template <typename... Components>
 class SystemManager {
 public:
-    tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) {
+    bool Run(EngineView<Components...> *engine, SceneView<Components...> *scene) {
         for (auto& system : mSystems) {
-            if (system->Run(engine, scene) == kExit) {
-                return kExit;
+            if (system->Run(engine, scene) == kExit)  // system wants to exit
+            {
+                std::cout << system->GetName() << " requested exit from system manager\n";
+                return false;
             }
         }
-        return kContinue;
+        return true;
     }
-
     void AddSystem(std::unique_ptr<System<Components...>>&& system) {
         mSystems.push_back(std::move(system));
     }
-
     void ClearSystems() { mSystems.clear(); }
 
 private:
     std::vector<std::unique_ptr<System<Components...>>> mSystems;
 };
 
-} // namespace ECSEngine
+}  // namespace ECSEngine
