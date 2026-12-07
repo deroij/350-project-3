@@ -1,7 +1,9 @@
 #pragma once
 
 #include <vector>
-// #include "ECSEngine.h"
+#include <string>
+#include <memory>
+#include <iostream>
 
 namespace ECSEngine {
 
@@ -11,34 +13,36 @@ template <typename... Components>
 class EngineView;
 
 template <typename... Components>
+class SceneView;
+
+template <typename... Components>
 class System {
 public:
     virtual ~System() = default;
-    //virtual tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) = 0; // For after sceneManager is implemented, changes all systems
-    virtual tSystemReturn Run(EngineView<Components...>* scene) = 0;
+    virtual tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) = 0;
     virtual const std::string& GetName() const = 0;
 };
 
 template <typename... Components>
 class SystemManager {
 public:
-    bool Run(EngineView<Components...>* scene) {
+    tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) {
         for (auto& system : mSystems) {
-            if (system->Run(scene) == kExit)  // system wants to exit
-            {
-                std::cout << system->GetName() << " requested exit from system manager\n";
-                return false;
+            if (system->Run(engine, scene) == kExit) {
+                return kExit;
             }
         }
-        return true;
+        return kContinue;
     }
+
     void AddSystem(std::unique_ptr<System<Components...>>&& system) {
         mSystems.push_back(std::move(system));
     }
+
     void ClearSystems() { mSystems.clear(); }
 
 private:
     std::vector<std::unique_ptr<System<Components...>>> mSystems;
 };
 
-}  // namespace ECSEngine
+} // namespace ECSEngine

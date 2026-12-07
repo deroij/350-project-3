@@ -24,10 +24,10 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { 
-        auto& entityManager = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override { 
+        auto& entityManager = scene->GetEntityManager();
         auto& spriteManager = engine->GetSpriteManager();
-        auto& windowManager = engine->GetWindowManager();
+        auto& windowManager = scene->GetWindowManager();
         auto window = windowManager.GetWindow();
 
         window->clear(sf::Color(40, 40, 90));

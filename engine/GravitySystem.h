@@ -22,9 +22,9 @@ public:
 	const std::string & GetName() const override
 	{ static std::string name("GravitySystem"); return name; }
 	
-	tSystemReturn Run(EngineView<Components...> *engine) override
+	tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override
 	{
-		auto& entityManager = engine->GetEntityManager();
+		auto& entityManager = scene->GetEntityManager();
 
 		for(const auto& entity : entityManager){
 			EntityID id = entity.GetID();

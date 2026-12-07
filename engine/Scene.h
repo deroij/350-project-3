@@ -40,19 +40,19 @@ public:
 	}
 	[[nodiscard]] tSceneReturn DoOneFrame(EngineView<Components...> *engine) override
 	{
-		//if (mSystemManager.Run(engine, this) == kExit)
-		//	return kSceneDone;
+		if (mSystemManager.Run(engine, this) == true)
+			return kSceneDone;
 		return kSceneContinue;
 	}
 private:
 	template <typename... T>
 	friend class ECSEngine;
 	ECSScene(WindowManager &windowManager)
-	:mWindowManager(windowManager.GetWindow())
-	{}
+    : mWindowManager(windowManager)
+    {}
 	EntityManager<Components...> mEntityManager;
 	SystemManager<Components...> mSystemManager;
-	WindowManager mWindowManager;
+	WindowManager& mWindowManager;
 };
 
 } // namespace ECSEngine

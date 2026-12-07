@@ -17,15 +17,21 @@
 #include "WindowManager.h"
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
+#include "Scene.h"
 
 namespace ECSEngine {
+
+template <typename... Components>
+class SceneView;
+
+template <typename... Components>
+class ECSScene;
 
 template <typename... Components>
 class EngineView {
 public:
     virtual SoundManager& GetSoundManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
-    virtual EntityManager<Components...>& GetEntityManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
 };
 
@@ -41,21 +47,37 @@ public:
 
     SpriteManager& GetSpriteManager() override { return mSpriteManager; }
 
-    EntityManager<Components...>& GetEntityManager() override { return mEntityManager; }
-
     WindowManager& GetWindowManager() override { return mWindowManager; }
 
-    SystemManager<Components...>& GetSystemManager() { return mSystemManager; }
+    std::shared_ptr<SceneView<Components...>> GetScene()
+	{
+		return mScenes.back();
+	}
+	std::shared_ptr<SceneView<Components...>> MakeScene()
+	{
+		auto ptr = new ECSScene<Components...>(mWindowManager);
+		return std::shared_ptr<ECSScene<Components...>>(ptr);
+	}
+	void AddScene(std::shared_ptr<SceneView<Components...>> scene)
+	{
+		mNewScenes.push_back(scene);
+	}
+	void PopScene()
+	{
+		mScenes.pop_back();
+	}
+
 
 private:
     bool ProcessEvents();
     void DebugDraw();
 
-    EntityManager<Components...> mEntityManager;
-    SystemManager<Components...> mSystemManager;
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;
     WindowManager mWindowManager;
+
+    std::vector<std::shared_ptr<SceneView<Components...>>> mScenes;
+    std::vector<std::shared_ptr<SceneView<Components...>>> mNewScenes;
 
     // For debugging - pause and step the engine
     bool running, step;
@@ -73,11 +95,20 @@ ECSEngine<Components...>::~ECSEngine() {}
 template <typename... Components>
 void ECSEngine<Components...>::Run() {
     while (mWindowManager.GetWindow()->isOpen()) {
+        if (!mNewScenes.empty()) {
+            for (auto& newScene : mNewScenes) {
+                mScenes.push_back(newScene);
+            }
+            mNewScenes.clear();
+        }
+        if (mScenes.empty()) {
+            break;
+        }
         ProcessEvents();
-        mSystemManager.Run(this);
-        //mWindowManager.GetWindow()->clear();
-        //mWindowManager.GetWindow()->display();
-        //the screen was flashing with these two in ECSEngine so I commented them out for now
+        auto scene = mScenes.back();
+        if (scene->DoOneFrame(this) == kSceneDone) {
+            PopScene();
+        }
     }
 }
 
@@ -88,6 +119,10 @@ bool ECSEngine<Components...>::ProcessEvents() {
         if(key < 0 || key >= static_cast<int>(sf::Keyboard::ScancodeCount)){
             return;
         }
+
+        auto scene = GetScene();
+
+        auto& mEntityManager = scene->GetEntityManager();
 
         for(const auto& entity : mEntityManager){
             EntityID id = entity.GetID();

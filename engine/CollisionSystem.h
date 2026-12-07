@@ -16,8 +16,8 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override {
-        auto& entityManager = engine->GetEntityManager();
+    tSystemReturn Run(EngineView<Components...> *engine, SceneView<Components...> *scene) override {
+        auto& entityManager = scene->GetEntityManager();
         auto& soundManager = engine->GetSoundManager();
 
         int score = 0;

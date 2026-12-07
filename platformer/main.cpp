@@ -19,6 +19,7 @@
 #include "SpriteComponent.h"
 #include "SpriteManager.h"
 #include "SpriteSystem.h"
+#include "Scene.h"
 
 std::string gResourcePath = "../assets/";
 #define COMPONENTS                                                                             \
@@ -27,13 +28,14 @@ std::string gResourcePath = "../assets/";
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
+using Scene = ECSEngine::SceneView<COMPONENTS>;
 
 struct TileDef {
     ECSEngine::SpriteID sprite;
     ECSEngine::Rect bounds;   
 };
 
-void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
+void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file) {
     std::ifstream in(path + file);
     if(!in){
         std::cerr << "Could not open map: " << path + file << "\n";
@@ -41,7 +43,7 @@ void LoadMap(Engine& engine, const std::string& path, const std::string& file) {
     }
 
     auto& sprites = engine.GetSpriteManager();
-    auto& entities = engine.GetEntityManager();
+    auto& entities = scene.GetEntityManager();
 
     std::string word;
     int dictType;
@@ -155,10 +157,12 @@ int main(int argc, char* argv[]) {
 
     // Engine test code
     Engine engine(1024, 768, "Test Engine");
+    auto scene = engine.MakeScene();
+
     engine.GetWindowManager().GetWindow()->setFramerateLimit(60);
     //Framerate limit because I was going waaayyyy to fast too soon
     auto& sprites = engine.GetSpriteManager();
-    auto& entities = engine.GetEntityManager();
+    auto& entities = scene->GetEntityManager();
 
     // Load sounds
     auto& sounds = engine.GetSoundManager();
@@ -168,8 +172,8 @@ int main(int argc, char* argv[]) {
     sounds.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "land");
 
     // Load maps
-    LoadMap(engine, gResourcePath, "sky.map");
-    LoadMap(engine, gResourcePath, "world.map");
+    LoadMap(engine, *scene, gResourcePath, "sky.map");
+    LoadMap(engine, *scene, gResourcePath, "world.map");
 
     // Place player
     ECSEngine::SpriteID playerTile = sprites.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", ECSEngine::Rect{{0, 640}, 128, 128});
@@ -252,7 +256,7 @@ int main(int argc, char* argv[]) {
     entities.AddComponent(cameraEntity, follow);
 
     // Add all systems
-    auto& sm = engine.GetSystemManager();
+    auto& sm = scene->GetSystemManager();
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
@@ -262,6 +266,8 @@ int main(int argc, char* argv[]) {
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
+
+    engine.AddScene(scene);
 
     engine.Run();
     return 0;
