@@ -145,6 +145,7 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
             spriteComponent.textureID = it->second.sprite;
             spriteComponent.bounds = ECSEngine::Rect{{0,0}, it->second.width, it->second.height};
             spriteComponent.worldSpace = true;
+            spriteComponent.parallax = parallax; 
             entities.AddComponent(e, spriteComponent);
 
             if(dictType == 2){
@@ -194,7 +195,7 @@ int main(int argc, char* argv[]) {
     sounds.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "land");
 
     // Load maps
-    LoadMap(engine, *scene, gResourcePath, "sky.map", 0.2f);
+    LoadMap(engine, *scene, gResourcePath, "sky.map", 0.1f);
     LoadMap(engine, *scene, gResourcePath, "clouds.map", 0.5f);
     LoadMap(engine, *scene, gResourcePath, "world.map");
 

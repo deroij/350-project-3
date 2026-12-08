@@ -32,9 +32,6 @@ public:
     bool loop = true;
     bool playing = false;
     bool facingLeft = false;
-    SpriteID idleFrame = 0;
-    SpriteID jumpFrame = 0;
-    SpriteID fallFrame = 0;
     std::vector<SpriteID> idleFrames;
     std::vector<SpriteID> jumpFrames;
     std::vector<SpriteID> fallFrames;
