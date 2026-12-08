@@ -47,7 +47,7 @@ struct TileDef {
     float height;
 };
 
-void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file) {
+void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file, float parallax = 1.0f) {
     std::ifstream in(path + file);
     if(!in){
         std::cerr << "Could not open map: " << path + file << "\n";
@@ -124,8 +124,8 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
                 spriteComponent.textureID = dict['S'].sprite;
                 spriteComponent.bounds = dict['S'].bounds;
                 spriteComponent.worldSpace = true;
+                spriteComponent.parallax = parallax;
                 entities.AddComponent(e, spriteComponent);
-
                 continue;
             }
 
@@ -179,10 +179,7 @@ int main(int argc, char* argv[]) {
 
     // Engine test code
     Engine engine(1024, 768, "Test Engine");
-
-    // Start Main Gameplay Scene
     auto scene = engine.MakeScene();
-    scene->SetName("Main Gameplay Scene");
 
     engine.GetWindowManager().GetWindow()->setFramerateLimit(60);
     //Framerate limit because I was going waaayyyy to fast too soon
@@ -197,12 +194,15 @@ int main(int argc, char* argv[]) {
     sounds.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "land");
 
     // Load maps
-    LoadMap(engine, *scene, gResourcePath, "sky.map");
-    LoadMap(engine, *scene, gResourcePath, "clouds.map");
+    LoadMap(engine, *scene, gResourcePath, "sky.map", 0.2f);
+    LoadMap(engine, *scene, gResourcePath, "clouds.map", 0.5f);
     LoadMap(engine, *scene, gResourcePath, "world.map");
 
     // Place player
-    ECSEngine::SpriteID playerTile = sprites.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", ECSEngine::Rect{{0, 640}, 128, 128});
+    std::vector<ECSEngine::SpriteID> playerFrames;
+    for(int i = 0; i< 8; i++){
+        playerFrames.push_back(sprites.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", ECSEngine::Rect{{0.0f, i*128.0f}, 128, 128}));
+    }
     auto player = entities.CreateEntity("player");
 
     ECSEngine::LocationComponent playerLoc;
@@ -211,9 +211,13 @@ int main(int argc, char* argv[]) {
     entities.AddComponent(player, playerLoc);
 
     ECSEngine::SpriteComponent playerSprite;
-    playerSprite.textureID = playerTile;
     playerSprite.bounds = ECSEngine::Rect{{-32,-64}, 64, 64};
     playerSprite.worldSpace = true;
+    playerSprite.textureID = playerFrames[0];
+    playerSprite.idleFrame = playerFrames[0];
+    playerSprite.runFrames = {playerFrames[1], playerFrames[3], playerFrames[5], playerFrames[6]};
+    playerSprite.jumpFrame = playerFrames[2];   
+    playerSprite.fallFrame = playerFrames[4];   
     entities.AddComponent(player, playerSprite);
 
     ECSEngine::MovementComponent playerMovement;
@@ -283,75 +287,21 @@ int main(int argc, char* argv[]) {
 
     // Add all systems
     auto& sm = scene->GetSystemManager();
+    auto& shaders = scene->GetShaderManager();
+    shaders.RegisterShader(gResourcePath + "dust.frag", "dust");
+    shaders.RegisterShader(gResourcePath + "sparkle.frag", "sparkle");
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>(playerFrames[0]));
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScrollingSystem<COMPONENTS>>());
 
     engine.AddScene(scene);
-    // End Main Gameplay Scene
-
-    // Start Pause Scene
-    auto pauseScene = engine.MakeScene();
-    pauseScene->SetName("Pause Scene");
-
-    auto& ent2 = pauseScene->GetEntityManager();
-    ent2.AddComponent(ent2.CreateEntity("pause"), ECSEngine::InputComponent(ent2.CreateEntity("pause")));
-
-    ECSEngine::SpriteID pauseSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
-    auto pauseSpriteEntity = ent2.CreateEntity("pauseSprite");
-
-    ECSEngine::LocationComponent loc2;
-    loc2.loc.x = 0;
-    loc2.loc.y = 0;
-    ent2.AddComponent(pauseSpriteEntity, loc2);
-
-    ECSEngine::SpriteComponent spriteComponent2;
-    spriteComponent2.textureID = pauseSprite;
-    spriteComponent2.bounds = ECSEngine::Rect{{0,0}, 128, 128};
-    spriteComponent2.worldSpace = false;
-    ent2.AddComponent(pauseSpriteEntity, spriteComponent2);
-
-    auto& sys2 = pauseScene->GetSystemManager();
-    sys2.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
-    sys2.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
-
-    engine.AddPauseScene(pauseScene);
-    // End Pause Scene
-
-    // Start Main Menu Scene
-    auto menuScene = engine.MakeScene();
-    menuScene->SetName("Main Menu Scene");
-
-    auto& ent = menuScene->GetEntityManager();
-    ent.AddComponent(ent.CreateEntity("menu"), ECSEngine::InputComponent(ent.CreateEntity("menu")));
-
-    ECSEngine::SpriteID menuSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
-    auto menuSpriteEntity = ent.CreateEntity("menuSprite");
-
-    ECSEngine::LocationComponent loc;
-    loc.loc.x = 0;
-    loc.loc.y = 0;
-    ent.AddComponent(menuSpriteEntity, loc);
-
-    ECSEngine::SpriteComponent spriteComponent;
-    spriteComponent.textureID = menuSprite;
-    spriteComponent.bounds = ECSEngine::Rect{{0,0}, 128, 128};
-    spriteComponent.worldSpace = false;
-    ent.AddComponent(menuSpriteEntity, spriteComponent);
-
-    auto& sys = menuScene->GetSystemManager();
-    sys.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
-    sys.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
-
-    engine.AddScene(menuScene);
-    // End Main Menu Scene
 
     engine.Run();
     return 0;

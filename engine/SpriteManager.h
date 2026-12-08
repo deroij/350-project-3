@@ -14,8 +14,11 @@ using SpriteID = size_t;
 
 class SpriteManager {
 public:
-    SpriteManager() = default;
+    SpriteManager();
     ~SpriteManager() = default;
+    SpriteManager(const SpriteManager &) = delete;
+    SpriteManager &operator=(const SpriteManager &) = delete;
+
     [[nodiscard]] SpriteID RegisterTexture(const std::string& texturePath, const Rect& sourceRect);
     sf::Sprite& GetSprite(SpriteID id);
     sf::Texture &GetTexture() { return mTexture; }

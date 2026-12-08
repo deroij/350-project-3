@@ -15,6 +15,7 @@ struct InputComponent {
     EntityID entity;
     int lastDash;
     int wallJumpProtection = 0;
+    int wallJumpedFrom = 0;  
     std::bitset<sf::Keyboard::ScancodeCount> keydown;
     std::bitset<sf::Keyboard::ScancodeCount> lastKeydown;
 
