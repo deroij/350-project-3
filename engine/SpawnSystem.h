@@ -45,6 +45,7 @@ public:
             }
         }
 
+
         if (spawnFlag) { // Current system is hardcoded because we only have one spawner, need to add func to entity manager for non-hardcode
             auto& spawnComp = entityManager.template GetComponent<SpawnComponent>(spawnerID);
             auto& locComp = entityManager.template GetComponent<LocationComponent>(spawnerID);
@@ -70,6 +71,7 @@ public:
             float direction = static_cast<float>(dist(rng));
             entityManager.template AddComponent<MovementComponent>(newEntityID, MovementComponent{Point2D{direction, 1.0f}});
             entityManager.template AddComponent<GravityComponent>(newEntityID, GravityComponent{Point2D{0, 1}});
+            
         }
 
         return kContinue;

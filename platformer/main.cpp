@@ -47,7 +47,7 @@ struct TileDef {
     float height;
 };
 
-void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file) {
+void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file, float parallax = 1.0f) {
     std::ifstream in(path + file);
     if(!in){
         std::cerr << "Could not open map: " << path + file << "\n";
@@ -124,8 +124,8 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
                 spriteComponent.textureID = dict['S'].sprite;
                 spriteComponent.bounds = dict['S'].bounds;
                 spriteComponent.worldSpace = true;
+                spriteComponent.parallax = parallax;
                 entities.AddComponent(e, spriteComponent);
-
                 continue;
             }
 
@@ -145,6 +145,7 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
             spriteComponent.textureID = it->second.sprite;
             spriteComponent.bounds = ECSEngine::Rect{{0,0}, it->second.width, it->second.height};
             spriteComponent.worldSpace = true;
+            spriteComponent.parallax = parallax; 
             entities.AddComponent(e, spriteComponent);
 
             if(dictType == 2){
@@ -179,10 +180,7 @@ int main(int argc, char* argv[]) {
 
     // Engine test code
     Engine engine(1024, 768, "Test Engine");
-
-    // Start Main Gameplay Scene
     auto scene = engine.MakeScene();
-    scene->SetName("Main Gameplay Scene");
 
     engine.GetWindowManager().GetWindow()->setFramerateLimit(60);
     //Framerate limit because I was going waaayyyy to fast too soon
@@ -197,12 +195,15 @@ int main(int argc, char* argv[]) {
     sounds.RegisterSound(gResourcePath + "footstep_snow_001.ogg", "land");
 
     // Load maps
-    LoadMap(engine, *scene, gResourcePath, "sky.map");
-    LoadMap(engine, *scene, gResourcePath, "clouds.map");
+    LoadMap(engine, *scene, gResourcePath, "sky.map", 0.1f);
+    LoadMap(engine, *scene, gResourcePath, "clouds.map", 0.5f);
     LoadMap(engine, *scene, gResourcePath, "world.map");
 
     // Place player
-    ECSEngine::SpriteID playerTile = sprites.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", ECSEngine::Rect{{0, 640}, 128, 128});
+    std::vector<ECSEngine::SpriteID> playerFrames;
+    for(int i = 0; i< 8; i++){
+        playerFrames.push_back(sprites.RegisterTexture(gResourcePath + "spritesheet-characters-default.png", ECSEngine::Rect{{0.0f, i*128.0f}, 128, 128}));
+    }
     auto player = entities.CreateEntity("player");
 
     ECSEngine::LocationComponent playerLoc;
@@ -211,9 +212,13 @@ int main(int argc, char* argv[]) {
     entities.AddComponent(player, playerLoc);
 
     ECSEngine::SpriteComponent playerSprite;
-    playerSprite.textureID = playerTile;
     playerSprite.bounds = ECSEngine::Rect{{-32,-64}, 64, 64};
     playerSprite.worldSpace = true;
+    playerSprite.textureID = playerFrames[0];
+    playerSprite.idleFrames = {playerFrames[0], playerFrames[5]};  
+    playerSprite.runFrames  = {playerFrames[1], playerFrames[2], playerFrames[3], playerFrames[2]};
+    playerSprite.jumpFrames = {playerFrames[7]};
+    playerSprite.fallFrames = {playerFrames[4]}; 
     entities.AddComponent(player, playerSprite);
 
     ECSEngine::MovementComponent playerMovement;
@@ -236,6 +241,29 @@ int main(int argc, char* argv[]) {
     playerRespawn.loc.x = 700.0;
     playerRespawn.loc.y = 100.0;
     entities.AddComponent(player, playerRespawn);
+
+    ECSEngine::SpriteID particleCanvas = sprites.RegisterTexture(
+    gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+
+    auto makeEffects = [&entities](ECSEngine::SpriteID canvas, const std::string& shader, int count, float size){
+    for(int i = 0; i < count; ++i){
+        auto e = entities.CreateEntity("effect");
+
+        ECSEngine::LocationComponent effectLoc{};
+        entities.AddComponent(e, effectLoc);
+
+        ECSEngine::SpriteComponent effectComp{};
+        effectComp.textureID = canvas;
+        effectComp.bounds = ECSEngine::Rect{{0, 0}, size, size};
+        effectComp.worldSpace = true;
+        effectComp.shaderName = shader;
+        effectComp.visible = false;
+        entities.AddComponent(e, effectComp);
+    }
+};
+
+makeEffects(particleCanvas, "dust", 8, 96.0f);
+makeEffects(particleCanvas, "sparkle", 4, 128.0f);
 
     // Setup score component
     auto scoreManager = entities.CreateEntity("scoreM");
@@ -283,18 +311,22 @@ int main(int argc, char* argv[]) {
 
     // Add all systems
     auto& sm = scene->GetSystemManager();
-    sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
+    auto& shaders = scene->GetShaderManager();
+    shaders.RegisterShader(gResourcePath + "dust.frag", "dust");
+    shaders.RegisterShader(gResourcePath + "sparkle.frag", "sparkle");
     sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
+    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::MovementSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScoreSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CameraSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
-    sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::ScrollingSystem<COMPONENTS>>());
 
     engine.AddScene(scene);
+
     // End Main Gameplay Scene
 
     // Start Pause Scene
