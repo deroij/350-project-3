@@ -71,8 +71,7 @@ public:
             float direction = static_cast<float>(dist(rng));
             entityManager.template AddComponent<MovementComponent>(newEntityID, MovementComponent{Point2D{direction, 1.0f}});
             entityManager.template AddComponent<GravityComponent>(newEntityID, GravityComponent{Point2D{0, 1}});
-
-            std::cout << "created star entity " << newEntityID << "\n";
+            
         }
 
         return kContinue;

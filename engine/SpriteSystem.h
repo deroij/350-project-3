@@ -52,10 +52,7 @@ public:
 
         for (const auto& entity : entityManager){
             EntityID id = entity.GetID();
-            if(entityManager.template HasComponent<CameraComponent>(entity.GetID())){
-                cameraX = entityManager.template GetComponent<CameraComponent>(entity.GetID()).position.x;
-                break;
-            }
+
 
             if(!entityManager.template HasComponent<SpriteComponent>(id) ||
                !entityManager.template HasComponent<LocationComponent>(id)){

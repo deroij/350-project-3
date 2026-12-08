@@ -303,6 +303,64 @@ int main(int argc, char* argv[]) {
 
     engine.AddScene(scene);
 
+    // End Main Gameplay Scene
+
+    // Start Pause Scene
+    auto pauseScene = engine.MakeScene();
+    pauseScene->SetName("Pause Scene");
+
+    auto& ent2 = pauseScene->GetEntityManager();
+    ent2.AddComponent(ent2.CreateEntity("pause"), ECSEngine::InputComponent(ent2.CreateEntity("pause")));
+
+    ECSEngine::SpriteID pauseSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+    auto pauseSpriteEntity = ent2.CreateEntity("pauseSprite");
+
+    ECSEngine::LocationComponent loc2;
+    loc2.loc.x = 0;
+    loc2.loc.y = 0;
+    ent2.AddComponent(pauseSpriteEntity, loc2);
+
+    ECSEngine::SpriteComponent spriteComponent2;
+    spriteComponent2.textureID = pauseSprite;
+    spriteComponent2.bounds = ECSEngine::Rect{{0,0}, 128, 128};
+    spriteComponent2.worldSpace = false;
+    ent2.AddComponent(pauseSpriteEntity, spriteComponent2);
+
+    auto& sys2 = pauseScene->GetSystemManager();
+    sys2.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sys2.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+
+    engine.AddPauseScene(pauseScene);
+    // End Pause Scene
+
+    // Start Main Menu Scene
+    auto menuScene = engine.MakeScene();
+    menuScene->SetName("Main Menu Scene");
+
+    auto& ent = menuScene->GetEntityManager();
+    ent.AddComponent(ent.CreateEntity("menu"), ECSEngine::InputComponent(ent.CreateEntity("menu")));
+
+    ECSEngine::SpriteID menuSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+    auto menuSpriteEntity = ent.CreateEntity("menuSprite");
+
+    ECSEngine::LocationComponent loc;
+    loc.loc.x = 0;
+    loc.loc.y = 0;
+    ent.AddComponent(menuSpriteEntity, loc);
+
+    ECSEngine::SpriteComponent spriteComponent;
+    spriteComponent.textureID = menuSprite;
+    spriteComponent.bounds = ECSEngine::Rect{{0,0}, 128, 128};
+    spriteComponent.worldSpace = false;
+    ent.AddComponent(menuSpriteEntity, spriteComponent);
+
+    auto& sys = menuScene->GetSystemManager();
+    sys.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sys.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+
+    engine.AddScene(menuScene);
+    // End Main Menu Scene
+
     engine.Run();
     return 0;
 }
