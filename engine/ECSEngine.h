@@ -33,6 +33,8 @@ public:
     virtual SoundManager& GetSoundManager() = 0;
     virtual SpriteManager& GetSpriteManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
+
+    virtual void Pause() = 0;
     virtual void Ping() = 0;
 };
 
@@ -68,11 +70,22 @@ public:
 		mScenes.pop_back();
 	}
 
+    void AddPauseScene(std::shared_ptr<SceneView<Components...>> scene)
+    {
+        mPauseScene = scene;
+    }
+
+    void Pause() override
+    {
+        AddScene(mPauseScene);
+    }
     void Ping() override {}
 
 private:
     bool ProcessEvents();
     void DebugDraw();
+
+    std::shared_ptr<SceneView<Components...>> mPauseScene;
 
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;

@@ -16,6 +16,8 @@ enum tSceneReturn {
 template <typename... Components>
 class SceneView {
 public:
+    virtual void SetName(const std::string& name) = 0;
+    virtual const std::string& GetName() const = 0;
 	virtual EntityManager<Components...> &GetEntityManager() = 0;
 	virtual WindowManager &GetWindowManager() = 0;
 	virtual SystemManager<Components...> &GetSystemManager() = 0;
@@ -26,6 +28,15 @@ template <typename... Components>
 class ECSScene : public SceneView<Components...>
 {
 public:
+    void SetName(const std::string& name) override
+    {
+        mName = name;
+    }
+    const std::string& GetName() const override
+    {
+        return mName;
+    }
+
 	EntityManager<Components...> &GetEntityManager() override
 	{
 		return mEntityManager;
@@ -45,6 +56,8 @@ public:
 		return kSceneContinue;
 	}
 private:
+    std::string mName;
+
 	template <typename... T>
 	friend class ECSEngine;
 	ECSScene(WindowManager &windowManager)

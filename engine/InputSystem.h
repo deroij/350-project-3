@@ -38,6 +38,29 @@ public:
         auto& entityManager = scene->GetEntityManager();
         auto& soundManager = engine->GetSoundManager();
 
+        if (scene->GetName () == "Main Menu Scene" || scene->GetName() == "Pause Scene") {
+            for(const auto& entity : entityManager){
+                EntityID id = entity.GetID();
+
+                if (!entityManager.template HasComponent<InputComponent>(id)){
+                    continue;
+                }
+
+                auto& input = entityManager.template GetComponent<InputComponent>(id);
+
+                if((input.keydown[Key::Enter] && !input.lastKeydown[Key::Enter]) || 
+                (input.keydown[Key::Space] && !input.lastKeydown[Key::Space]) || 
+                (input.keydown[Key::Z] && !input.lastKeydown[Key::Z])){
+                    input.lastKeydown = input.keydown;
+
+                    return kExit;
+                }
+
+                input.lastKeydown = input.keydown;
+            }
+            return kContinue;
+        }
+
         for(const auto& entity : entityManager){
             EntityID id = entity.GetID();
 
@@ -50,6 +73,13 @@ public:
             auto& input = entityManager.template GetComponent<InputComponent>(id);
             auto& movement = entityManager.template GetComponent<MovementComponent>(id);
             auto& collision = entityManager.template GetComponent<CollisionComponent>(id);
+
+            if (input.keydown[Key::Escape] && !input.lastKeydown[Key::Escape]){
+                engine->Pause();
+
+                input.lastKeydown = input.keydown;
+                return kContinue;
+            }
 
             bool left = input.keydown[Key::Left];
             bool right = input.keydown[Key::Right];

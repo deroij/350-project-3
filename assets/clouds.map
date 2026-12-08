@@ -1,0 +1,10 @@
+dictionary 3
+l clouds.png 64 0 192 64
+m clouds.png 64 64 128 64
+w clouds.png 64 128 128 64
+c clouds.png 64 192 128 64
+map origin 0 0 tile 128 64 size 16 4
+..l..m....w....c
+w..c...l..m...w.
+....m...w....l..
+.c.....c...w...m
