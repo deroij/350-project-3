@@ -177,7 +177,7 @@ public:
             float u1 = u0 + textRect.size.x;
             float v1 = v0 + textRect.size.y;
             if(spriteComp.facingLeft){
-                std::swap(u0, u1);   // mirror the sprite
+                std::swap(u0, u1);   //mirror the sprite
             }
 
             sf::Vertex corners[6] = {
@@ -195,7 +195,7 @@ public:
                     batch.append(corner);
                 }
             } else {
-                window->draw(batch, sheetStates);   // draw what came before this effect first
+                window->draw(batch, sheetStates);   //draw what came before this effect first
                 batch.clear();
 
                 sf::VertexArray effect(sf::PrimitiveType::Triangles);
@@ -234,7 +234,7 @@ public:
         bool mWasLeftWall = false;
         bool mWasRightWall = false;
 
-    // Reuse a hidden effect entity that has this shader name
+    //reuse a hidden effect entity that has this shader name
         void TriggerEffect(EntityManager<Components...>& em, const std::string& shader, float duration, float x, float y){
             for(const auto& entity : em){
                 EntityID id = entity.GetID();
