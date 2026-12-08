@@ -6,6 +6,8 @@
 #include "CameraComponent.h"
 #include "EntityManager.h"
 #include "MathUtil.h"
+#include "CollisionComponent.h"
+#include "ScoreComponent.h"
 #include "SpriteManager.h"
 #include "SystemManager.h"
 #include "LocationComponent.h"
@@ -75,22 +77,66 @@ public:
                     spriteComp.facingLeft = left;
                 }
 
-                if(!collision.onGround){
-                    spriteComp.StopAnimation();
-                    if(movement.velocity.y < 0){
-                        spriteComp.textureID = spriteComp.jumpFrame;
-                    } else {
-                        spriteComp.textureID = spriteComp.fallFrame;
-                    }
+                const float kMoveThreshold = 0.5f;
+                bool moving = std::abs(movement.velocity.x) > kMoveThreshold;
 
-                } else if(left != right){
+                if(!collision.onGround){
+                     if(movement.velocity.y < 0){
+                     spriteComp.PlayAnimation(spriteComp.jumpFrames, 0.1f, true);
+                    } else {
+                        spriteComp.PlayAnimation(spriteComp.fallFrames, 0.1f, true);
+                    }
+                } else if(moving){
                     spriteComp.PlayAnimation(spriteComp.runFrames, 0.1f, true);
                 } else {
-                    spriteComp.StopAnimation();
-                    spriteComp.textureID = spriteComp.idleFrame;
+                    spriteComp.PlayAnimation(spriteComp.idleFrames, 0.25f, true);
+                } 
+                
+                if(mCooldown > 0){
+                    --mCooldown;
                 }
+                if(!collision.onGround){
+                    ++mAirFrames;
+                }
+                bool landed = collision.onGround && mAirFrames >= 4;   // was airborne a few frames
+                if(collision.onGround){
+                    mAirFrames = 0;
+                }
+                bool hitLeft  = collision.onLeftWall  && !mWasLeftWall  && !collision.onGround;
+                bool hitRight = collision.onRightWall && !mWasRightWall && !collision.onGround;
+                mWasLeftWall = collision.onLeftWall;
+                mWasRightWall = collision.onRightWall;
+
+                if(mCooldown <= 0){
+                    if(landed){
+                        TriggerEffect(entityManager, "dust", 0.4f, location.loc.x + 32 - 48, location.loc.y - 16);
+                        mCooldown = 8;
+                    } else if(hitLeft){
+                        TriggerEffect(entityManager, "dust", 0.4f, location.loc.x - 48, location.loc.y - 31);
+                        mCooldown = 8;
+                    } else if(hitRight){
+                        TriggerEffect(entityManager, "dust", 0.4f, location.loc.x + 64 - 48, location.loc.y - 31);
+                        mCooldown = 8;
+                    }
+                }
+
+
+                for(const auto& other : entityManager){
+                    if(!entityManager.template HasComponent<ScoreComponent>(other.GetID())){
+                        continue;
+                    }
+                    int score = entityManager.template GetComponent<ScoreComponent>(other.GetID()).score;
+                    if(mLastScore >= 0 && score > mLastScore){
+                        TriggerEffect(entityManager, "sparkle", 0.6f, location.loc.x + 32 - 64, location.loc.y + 32 - 64);
+                    }
+                    mLastScore = score;
+                    break;
+                }
+                
             }
             spriteComp.UpdateAnimation(1.0f / 60.0f);
+
+            
 
             if(!spriteComp.visible){
                 continue;
@@ -180,6 +226,30 @@ public:
         window->display();
         return kContinue;
      }
+
+    private:
+        int mAirFrames = 0;
+        int mCooldown = 0;
+        int mLastScore = -1;
+        bool mWasLeftWall = false;
+        bool mWasRightWall = false;
+
+    // Reuse a hidden effect entity that has this shader name
+        void TriggerEffect(EntityManager<Components...>& em, const std::string& shader, float duration, float x, float y){
+            for(const auto& entity : em){
+                EntityID id = entity.GetID();
+                if(!em.template HasComponent<SpriteComponent>(id)){
+                    continue;
+                }
+                auto& sc = em.template GetComponent<SpriteComponent>(id);
+                if(sc.visible || sc.shaderName != shader){
+                    continue;
+                }
+                em.template GetComponent<LocationComponent>(id).loc = Point2D{x, y};
+                sc.StartEffect(shader, duration);
+                return;
+            }
+        }
 };
 
 }  // namespace ECSEngine

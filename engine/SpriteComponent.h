@@ -35,6 +35,9 @@ public:
     SpriteID idleFrame = 0;
     SpriteID jumpFrame = 0;
     SpriteID fallFrame = 0;
+    std::vector<SpriteID> idleFrames;
+    std::vector<SpriteID> jumpFrames;
+    std::vector<SpriteID> fallFrames;
     std::vector<SpriteID> runFrames;
 
     void PlayAnimation(const std::vector<SpriteID> &newFrames, float secondsPerFrame, bool looping = true){

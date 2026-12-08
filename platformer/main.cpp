@@ -214,10 +214,10 @@ int main(int argc, char* argv[]) {
     playerSprite.bounds = ECSEngine::Rect{{-32,-64}, 64, 64};
     playerSprite.worldSpace = true;
     playerSprite.textureID = playerFrames[0];
-    playerSprite.idleFrame = playerFrames[0];
-    playerSprite.runFrames = {playerFrames[1], playerFrames[3], playerFrames[5], playerFrames[6]};
-    playerSprite.jumpFrame = playerFrames[2];   
-    playerSprite.fallFrame = playerFrames[4];   
+    playerSprite.idleFrames = {playerFrames[0], playerFrames[5]};  
+    playerSprite.runFrames  = {playerFrames[1], playerFrames[2], playerFrames[3], playerFrames[2]};
+    playerSprite.jumpFrames = {playerFrames[7]};
+    playerSprite.fallFrames = {playerFrames[4]}; 
     entities.AddComponent(player, playerSprite);
 
     ECSEngine::MovementComponent playerMovement;
@@ -240,6 +240,29 @@ int main(int argc, char* argv[]) {
     playerRespawn.loc.x = 700.0;
     playerRespawn.loc.y = 100.0;
     entities.AddComponent(player, playerRespawn);
+
+    ECSEngine::SpriteID particleCanvas = sprites.RegisterTexture(
+    gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+
+    auto makeEffects = [&entities](ECSEngine::SpriteID canvas, const std::string& shader, int count, float size){
+    for(int i = 0; i < count; ++i){
+        auto e = entities.CreateEntity("effect");
+
+        ECSEngine::LocationComponent effectLoc{};
+        entities.AddComponent(e, effectLoc);
+
+        ECSEngine::SpriteComponent effectComp{};
+        effectComp.textureID = canvas;
+        effectComp.bounds = ECSEngine::Rect{{0, 0}, size, size};
+        effectComp.worldSpace = true;
+        effectComp.shaderName = shader;
+        effectComp.visible = false;
+        entities.AddComponent(e, effectComp);
+    }
+};
+
+makeEffects(particleCanvas, "dust", 8, 96.0f);
+makeEffects(particleCanvas, "sparkle", 4, 128.0f);
 
     // Setup score component
     auto scoreManager = entities.CreateEntity("scoreM");
@@ -290,7 +313,7 @@ int main(int argc, char* argv[]) {
     auto& shaders = scene->GetShaderManager();
     shaders.RegisterShader(gResourcePath + "dust.frag", "dust");
     shaders.RegisterShader(gResourcePath + "sparkle.frag", "sparkle");
-    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>(playerFrames[0]));
+    sm.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::CollisionLateSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::SpawnSystem<COMPONENTS>>());
     sm.AddSystem(std::make_unique<ECSEngine::GravitySystem<COMPONENTS>>());
