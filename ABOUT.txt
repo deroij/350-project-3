@@ -1,0 +1,19 @@
+Melisa Okte-Meza Worked on the original map loading, input, movement, camera, sprite, and gravity systems. She worked on updating
+all of the sprite components and systems so animations can be played, and also created the shaderManagers. She also updated the cameras so
+Parallax can be implemented. She also created the sparkle.frag and dust.frag for particle effects.
+
+Noel De Roij worked on all of the collision systems you can see in the game, helped implement map obstacles, implemented spawn and score, and created the main engine
+to call all the other systems we made. In project 3, he updated the system manager to match specifications, extended the map 
+to ensure the extended 5 minutes of play time, created scenes, and updated the ECS engine. 
+
+All sources we used can be found here:
+https://www.dafont.com/press-start-2p.font (font for start screen)
+
+(used as reference for particles)
+https://www.opengl-tutorial.org/intermediate-tutorials/billboards-particles/particles-instancing/
+https://www.vertexfragment.com/ramblings/stylized-puff-particles/
+
+(animated sprites)
+https://www.youtube.com/watch?v=BLtnd54AMvw&t=1422s
+
+Labs and notes used to implement shaderManagers and Parallax.
