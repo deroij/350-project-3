@@ -6,8 +6,8 @@
 #include "CameraComponent.h"
 #include "EntityManager.h"
 #include "MathUtil.h"
-#include "CollisionComponent.h"
-#include "ScoreComponent.h"
+#include "CollisionComponent.h" //checks for player's onGround Or onWalls
+#include "ScoreComponent.h" //star pickups
 #include "SpriteManager.h"
 #include "SystemManager.h"
 #include "LocationComponent.h"
@@ -71,15 +71,18 @@ public:
                 auto& movement = entityManager.template GetComponent<MovementComponent>(id);
                 auto& collision = entityManager.template GetComponent<CollisionComponent>(id);
 
+                //Created to decide which way the player is facing
                 bool left = input.keydown[Key::Left];
                 bool right = input.keydown[Key::Right];
                 if(left != right){
                     spriteComp.facingLeft = left;
                 }
 
+                //ensures animation isn't playing when running into a wall
                 const float kMoveThreshold = 0.5f;
                 bool moving = std::abs(movement.velocity.x) > kMoveThreshold;
 
+                //logic for what animation to play
                 if(!collision.onGround){
                      if(movement.velocity.y < 0){
                      spriteComp.PlayAnimation(spriteComp.jumpFrames, 0.1f, true);
@@ -92,6 +95,7 @@ public:
                     spriteComp.PlayAnimation(spriteComp.idleFrames, 0.25f, true);
                 } 
                 
+                //avoid dust spam
                 if(mCooldown > 0){
                     --mCooldown;
                 }
@@ -121,6 +125,7 @@ public:
                 }
 
 
+                //sparkle effect starts here
                 for(const auto& other : entityManager){
                     if(!entityManager.template HasComponent<ScoreComponent>(other.GetID())){
                         continue;
@@ -236,6 +241,7 @@ public:
      }
 
     private:
+    //All created for particles and sprite animations
         int mAirFrames = 0;
         int mCooldown = 0;
         int mLastScore = -1;

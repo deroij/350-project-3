@@ -32,6 +32,8 @@ public:
     bool loop = true;
     bool playing = false;
     bool facingLeft = false;
+    //to keep track of animation frames--picks a frame list depending on player context and hands it
+    //over to PlayAnimation
     std::vector<SpriteID> idleFrames;
     std::vector<SpriteID> jumpFrames;
     std::vector<SpriteID> fallFrames;

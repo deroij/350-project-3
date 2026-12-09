@@ -48,6 +48,7 @@ struct TileDef {
     float height;
 };
 
+//new parallax variable added here to determine how fast which map should go to apply proper parallax
 void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::string& file, float parallax = 1.0f) {
     std::ifstream in(path + file);
     if(!in){
@@ -223,6 +224,7 @@ int main(int argc, char* argv[]) {
     playerLoc.loc.y = 100.0;
     entities.AddComponent(player, playerLoc);
 
+    //create the sprite animation arrays here
     ECSEngine::SpriteComponent playerSprite;
     playerSprite.bounds = ECSEngine::Rect{{-32,-64}, 64, 64};
     playerSprite.worldSpace = true;
@@ -257,6 +259,8 @@ int main(int argc, char* argv[]) {
     ECSEngine::InventoryComponent playerInventory{};
     entities.AddComponent(player, playerInventory);
 
+
+    //start particle construction here
     ECSEngine::SpriteID particleCanvas = sprites.RegisterTexture(
     gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
 
