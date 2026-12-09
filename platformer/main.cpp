@@ -22,6 +22,7 @@
 #include "Scene.h"
 #include "ScrollingComponent.h"
 #include "ScrollingSystem.h"
+#include "InventoryComponent.h"
 
 
 //Randomizer for scrolling speed
@@ -36,7 +37,7 @@ std::string gResourcePath = "../assets/";
         ECSEngine::SpriteComponent, ECSEngine::SpawnComponent, ECSEngine::CameraComponent,     \
         ECSEngine::CameraFollower, ECSEngine::InputComponent, ECSEngine::GravityComponent,     \
         ECSEngine::CameraShake, ECSEngine::ScoreComponent, ECSEngine::RespawnComponent,        \
-        ECSEngine::ScrollingComponent
+        ECSEngine::ScrollingComponent, ECSEngine::InventoryComponent
 using Engine = ECSEngine::ECSEngine<COMPONENTS>;
 using Scene = ECSEngine::SceneView<COMPONENTS>;
 
@@ -146,6 +147,10 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
             spriteComponent.bounds = ECSEngine::Rect{{0,0}, it->second.width, it->second.height};
             spriteComponent.worldSpace = true;
             spriteComponent.parallax = parallax; 
+            if (c == 'F'){
+                auto other = dict.find('f');
+                spriteComponent.idleFrames = {it->second.sprite, other->second.sprite};
+            }
             entities.AddComponent(e, spriteComponent);
 
             if(dictType == 2){
@@ -155,12 +160,19 @@ void LoadMap(Engine& engine, Scene& scene, const std::string& path, const std::s
                     {x + it->second.bounds.topLeft.x, y + it->second.bounds.topLeft.y},
                     it->second.bounds.width, it->second.bounds.height};
                 if (c == 'x'){
+                    cc.collisionBox = ECSEngine::Rect{
+                        {x + it->second.bounds.topLeft.x, y + it->second.bounds.topLeft.y},
+                        it->second.bounds.width, (it->second.bounds.height / 2.0f)};
                     cc.doesDamage = true;
+                } else if (c == 'F') {
+                    cc.isFlag = true;
+                    cc.staticEntity = 0;
+                } else if (c == 'O' || c == 'B' || c == 'P'){
+                    cc.isGem = true;
+                    cc.staticEntity = 0;
                 }
                 entities.AddComponent(e, cc);
-            }
-
-            if (dictType == 3){
+            } else if (dictType == 3){
                 ECSEngine::ScrollingComponent scrollComp{};
                 scrollComp.scrollSpeed = dist(rng) / 10.0f;
                 scrollComp.height = y;
@@ -241,6 +253,9 @@ int main(int argc, char* argv[]) {
     playerRespawn.loc.x = 700.0;
     playerRespawn.loc.y = 100.0;
     entities.AddComponent(player, playerRespawn);
+
+    ECSEngine::InventoryComponent playerInventory{};
+    entities.AddComponent(player, playerInventory);
 
     ECSEngine::SpriteID particleCanvas = sprites.RegisterTexture(
     gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
@@ -336,7 +351,7 @@ makeEffects(particleCanvas, "sparkle", 4, 128.0f);
     auto& ent2 = pauseScene->GetEntityManager();
     ent2.AddComponent(ent2.CreateEntity("pause"), ECSEngine::InputComponent(ent2.CreateEntity("pause")));
 
-    ECSEngine::SpriteID pauseSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+    ECSEngine::SpriteID pauseSprite = sprites.RegisterTexture(gResourcePath + "menus.png", ECSEngine::Rect{{256, 0}, 256, 192});
     auto pauseSpriteEntity = ent2.CreateEntity("pauseSprite");
 
     ECSEngine::LocationComponent loc2;
@@ -346,7 +361,7 @@ makeEffects(particleCanvas, "sparkle", 4, 128.0f);
 
     ECSEngine::SpriteComponent spriteComponent2;
     spriteComponent2.textureID = pauseSprite;
-    spriteComponent2.bounds = ECSEngine::Rect{{0,0}, 128, 128};
+    spriteComponent2.bounds = ECSEngine::Rect{{0,0}, 1024, 768};
     spriteComponent2.worldSpace = false;
     ent2.AddComponent(pauseSpriteEntity, spriteComponent2);
 
@@ -354,8 +369,64 @@ makeEffects(particleCanvas, "sparkle", 4, 128.0f);
     sys2.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
     sys2.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
 
-    engine.AddPauseScene(pauseScene);
-    // End Pause Scene
+    engine.LoadScene("Pause", pauseScene);
+    // End Pause
+
+    //Start wall
+    auto wallScene = engine.MakeScene();
+    wallScene->SetName("Wall Jump Scene");
+
+    auto& ent3 = wallScene->GetEntityManager();
+    ent3.AddComponent(ent3.CreateEntity("wall"), ECSEngine::InputComponent(ent3.CreateEntity("wall")));
+
+    ECSEngine::SpriteID wallSprite = sprites.RegisterTexture(gResourcePath + "menus.png", ECSEngine::Rect{{0, 192}, 256, 192});
+    auto wallSpriteEntity = ent3.CreateEntity("wallSprite");
+
+    ECSEngine::LocationComponent loc3;
+    loc3.loc.x = 0;
+    loc3.loc.y = 0;
+    ent3.AddComponent(wallSpriteEntity, loc3);
+
+    ECSEngine::SpriteComponent spriteComponent3;
+    spriteComponent3.textureID = wallSprite;
+    spriteComponent3.bounds = ECSEngine::Rect{{0,0}, 1024, 768};
+    spriteComponent3.worldSpace = false;
+    ent3.AddComponent(wallSpriteEntity, spriteComponent3);
+
+    auto& sys3 = wallScene->GetSystemManager();
+    sys3.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sys3.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+
+    engine.LoadScene("WallJump", wallScene);
+    //End wall
+
+    //Start dash
+    auto dashScene = engine.MakeScene();
+    dashScene->SetName("Dash Scene");
+
+    auto& ent4 = dashScene->GetEntityManager();
+    ent4.AddComponent(ent4.CreateEntity("wall"), ECSEngine::InputComponent(ent4.CreateEntity("wall")));
+
+    ECSEngine::SpriteID dashSprite = sprites.RegisterTexture(gResourcePath + "menus.png", ECSEngine::Rect{{256, 192}, 256, 192});
+    auto dashSpriteEntity = ent4.CreateEntity("wallSprite");
+
+    ECSEngine::LocationComponent loc4;
+    loc4.loc.x = 0;
+    loc4.loc.y = 0;
+    ent4.AddComponent(dashSpriteEntity, loc4);
+
+    ECSEngine::SpriteComponent spriteComponent4;
+    spriteComponent4.textureID = dashSprite;
+    spriteComponent4.bounds = ECSEngine::Rect{{0,0}, 1024, 768};
+    spriteComponent4.worldSpace = false;
+    ent4.AddComponent(dashSpriteEntity, spriteComponent4);
+
+    auto& sys4 = dashScene->GetSystemManager();
+    sys4.AddSystem(std::make_unique<ECSEngine::InputSystem<COMPONENTS>>());
+    sys4.AddSystem(std::make_unique<ECSEngine::SpriteSystem<COMPONENTS>>());
+
+    engine.LoadScene("Dash", dashScene);
+    // End Dash Scene
 
     // Start Main Menu Scene
     auto menuScene = engine.MakeScene();
@@ -364,7 +435,7 @@ makeEffects(particleCanvas, "sparkle", 4, 128.0f);
     auto& ent = menuScene->GetEntityManager();
     ent.AddComponent(ent.CreateEntity("menu"), ECSEngine::InputComponent(ent.CreateEntity("menu")));
 
-    ECSEngine::SpriteID menuSprite = sprites.RegisterTexture(gResourcePath + "spritesheet-tiles-default.png", ECSEngine::Rect{{0, 0}, 64, 64});
+    ECSEngine::SpriteID menuSprite = sprites.RegisterTexture(gResourcePath + "menus.png", ECSEngine::Rect{{0, 0}, 256, 192});
     auto menuSpriteEntity = ent.CreateEntity("menuSprite");
 
     ECSEngine::LocationComponent loc;
@@ -374,7 +445,7 @@ makeEffects(particleCanvas, "sparkle", 4, 128.0f);
 
     ECSEngine::SpriteComponent spriteComponent;
     spriteComponent.textureID = menuSprite;
-    spriteComponent.bounds = ECSEngine::Rect{{0,0}, 128, 128};
+    spriteComponent.bounds = ECSEngine::Rect{{0,0}, 1024, 768};
     spriteComponent.worldSpace = false;
     ent.AddComponent(menuSpriteEntity, spriteComponent);
 

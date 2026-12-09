@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <unordered_map>
 
 #include "CameraComponent.h"
 #include "CollisionComponent.h"
@@ -34,7 +35,7 @@ public:
     virtual SpriteManager& GetSpriteManager() = 0;
     virtual WindowManager& GetWindowManager() = 0;
 
-    virtual void Pause() = 0;
+    virtual void RunScene(std::string name) = 0;
     virtual void Ping() = 0;
 };
 
@@ -63,29 +64,30 @@ public:
 	}
 	void AddScene(std::shared_ptr<SceneView<Components...>> scene)
 	{
-		mNewScenes.push_back(scene);
+		mScenes.push_back(scene);
 	}
 	void PopScene()
 	{
 		mScenes.pop_back();
 	}
 
-    void AddPauseScene(std::shared_ptr<SceneView<Components...>> scene)
+    void LoadScene(std::string name, std::shared_ptr<SceneView<Components...>> scene)
     {
-        mPauseScene = scene;
+        mPopScenes[name] = scene;
+    }
+    void RunScene(std::string name) override
+    {
+        std::shared_ptr<SceneView<Components...>> sceneToLoad = mPopScenes[name];
+        AddScene(sceneToLoad);
     }
 
-    void Pause() override
-    {
-        AddScene(mPauseScene);
-    }
     void Ping() override {}
 
 private:
     bool ProcessEvents();
     void DebugDraw();
 
-    std::shared_ptr<SceneView<Components...>> mPauseScene;
+    std::unordered_map<std::string, std::shared_ptr<SceneView<Components...>>> mPopScenes;
 
     SpriteManager mSpriteManager;
     SoundManager mSoundManager;

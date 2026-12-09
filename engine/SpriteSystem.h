@@ -134,6 +134,14 @@ public:
                 }
                 
             }
+
+            if (entityManager.template HasComponent<CollisionComponent>(id)){
+                auto& collision = entityManager.template GetComponent<CollisionComponent>(id);
+
+                if (collision.isFlag){
+                    spriteComp.PlayAnimation(spriteComp.idleFrames, 0.25f, true);
+                }
+            }
             spriteComp.UpdateAnimation(1.0f / 60.0f);
 
             

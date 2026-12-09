@@ -45,6 +45,7 @@ public:
             }
         }
 
+        bool deathFlag = false;
 
         if (spawnFlag) { // Current system is hardcoded because we only have one spawner, need to add func to entity manager for non-hardcode
             auto& spawnComp = entityManager.template GetComponent<SpawnComponent>(spawnerID);
@@ -69,9 +70,16 @@ public:
             entityManager.template AddComponent<CollisionComponent>(newEntityID, cc);
 
             float direction = static_cast<float>(dist(rng));
-            entityManager.template AddComponent<MovementComponent>(newEntityID, MovementComponent{Point2D{direction, 1.0f}});
-            entityManager.template AddComponent<GravityComponent>(newEntityID, GravityComponent{Point2D{0, 1}});
-            
+            entityManager.template AddComponent<MovementComponent>(newEntityID, MovementComponent{Point2D{direction, -5.0f}});
+            entityManager.template AddComponent<GravityComponent>(newEntityID, GravityComponent{Point2D{0.0f, 0.5f}});
+
+            if (spawnComp.totalSpawns <= 0){
+                deathFlag = true;
+            }
+        }
+
+        if (deathFlag){
+            entityManager.RemoveEntity(spawnerID);
         }
 
         return kContinue;

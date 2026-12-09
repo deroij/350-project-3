@@ -30,6 +30,7 @@ public:
 
             auto& scrollingComp = entityManager.template GetComponent<ScrollingComponent>(id);
             auto& locComp = entityManager.template GetComponent<LocationComponent>(id);
+            auto& spriteComp = entityManager.template GetComponent<SpriteComponent>(id);
 
             locComp.loc.x -= scrollingComp.scrollSpeed;
 
@@ -40,8 +41,8 @@ public:
             float cameraLeft = cameraCenter.x - worldWidth / 2.0f;
             float cameraRight = cameraCenter.x + worldWidth / 2.0f;
 
-            if (locComp.loc.x < cameraLeft - 200) {
-                locComp.loc.x = cameraRight + 200;
+            if (locComp.loc.x < (cameraLeft * (1.0f - spriteComp.parallax)) - 200) {
+                locComp.loc.x = (cameraRight * (1.0f - spriteComp.parallax)) + 600;
                 scrollingComp.scrollSpeed = static_cast<float>(dist(rng)) / 10.0f;
                 locComp.loc.y = scrollingComp.height + (static_cast<float>(heightDist(rng)));
             }

@@ -8,6 +8,7 @@
 #include "InputComponent.h"
 #include "LocationComponent.h"
 #include "SystemManager.h"
+#include "InventoryComponent.h"
 
 namespace ECSEngine {
 
@@ -38,7 +39,8 @@ public:
         auto& entityManager = scene->GetEntityManager();
         auto& soundManager = engine->GetSoundManager();
 
-        if (scene->GetName () == "Main Menu Scene" || scene->GetName() == "Pause Scene") {
+        if (scene->GetName() == "Main Menu Scene" || scene->GetName() == "Pause Scene" ||
+            scene->GetName() == "Wall Jump Scene" || scene->GetName() == "Dash Scene") {
             for(const auto& entity : entityManager){
                 EntityID id = entity.GetID();
 
@@ -66,16 +68,18 @@ public:
 
             if (!entityManager.template HasComponent<InputComponent>(id) ||
                 !entityManager.template HasComponent<MovementComponent>(id) ||
-                !entityManager.template HasComponent<CollisionComponent>(id)){
+                !entityManager.template HasComponent<CollisionComponent>(id) ||
+                !entityManager.template HasComponent<InventoryComponent>(id)){
                     continue;
             }
 
             auto& input = entityManager.template GetComponent<InputComponent>(id);
             auto& movement = entityManager.template GetComponent<MovementComponent>(id);
             auto& collision = entityManager.template GetComponent<CollisionComponent>(id);
+            auto& inventory = entityManager.template GetComponent<InventoryComponent>(id);
 
             if (input.keydown[Key::Escape] && !input.lastKeydown[Key::Escape]){
-                engine->Pause();
+                engine->RunScene("Pause");
 
                 input.lastKeydown = input.keydown;
                 return kContinue;
@@ -94,8 +98,8 @@ public:
 
             bool dashing = input.lastDash > kDashCooldown - kDashFrames;
 
-            bool pushingIntoLeftWall = collision.onLeftWall && left;
-            bool pushingIntoRightWall = collision.onRightWall && right;
+            bool pushingIntoLeftWall = collision.onLeftWall && left && inventory.orangeGem;
+            bool pushingIntoRightWall = collision.onRightWall && right && inventory.orangeGem;
             if (collision.onGround){
                 input.lastWall = 0;
                 input.coyoteTime = 12;
@@ -108,7 +112,7 @@ public:
                 input.coyoteTime = 12;
             }
 
-            bool dashPressed = input.keydown[Key::C] && !input.lastKeydown[Key::C];
+            bool dashPressed = input.keydown[Key::C] && !input.lastKeydown[Key::C] && inventory.blueGem;
             if(dashPressed && input.lastDash <= 0 && (left != right)){
                 if((right && !pushingIntoRightWall) || (left && pushingIntoLeftWall)){
                     movement.velocity.x = kDashVelocity;

@@ -5,6 +5,7 @@
 #include "LocationComponent.h"
 #include "ScoreComponent.h"
 #include "InputComponent.h"
+#include "InventoryComponent.h"
 
 namespace ECSEngine {
 
@@ -150,18 +151,56 @@ public:
                 else { 
                     if (CheckCollision(collisionBox, otherCollisionBox)) {
                         if (isPlayer) {
-                            entityManager.RemoveEntity(otherId);
-                            score += 11;
+                            if (otherCollisionComp.isGem) {
+                                auto& inventory = entityManager.template GetComponent<InventoryComponent>(id);
+                                if (locComp.loc.x < 500.0f) {
+                                    inventory.orangeGem = true; // Collect orange gem
+                                    engine->RunScene("WallJump");
+                                } else if (locComp.loc.x > 9000.0f) {
+                                    return kExit;
+                                } else {
+                                    inventory.blueGem = true; // Collect blue gem
+                                    engine->RunScene("Dash");
+                                }
+                                otherCollisionComp.isGem = false;
+                                otherCollisionComp.isFlag = true;
+                            } else if (otherCollisionComp.isFlag) {
+                                auto& respawn = entityManager.template GetComponent<RespawnComponent>(id);
+                                auto& otherLocComp = entityManager.template GetComponent<LocationComponent>(otherId);
+                                respawn.loc = otherLocComp.loc; 
+                            } else {
+                                entityManager.RemoveEntity(otherId);
+                                score += 11;
 
-                            auto& sound = soundManager.GetSound("coin");
-                            sound.play();
+                                auto& sound = soundManager.GetSound("coin");
+                                sound.play();
+                            }
                         }
                         else if (entityManager.template HasComponent<InputComponent>(otherId)) {
-                            entityManager.RemoveEntity(id);
-                            score += 11;
+                            if (collisionComp.isGem) {
+                                auto& inventory = entityManager.template GetComponent<InventoryComponent>(otherId);
+                                auto& otherLocComp = entityManager.template GetComponent<LocationComponent>(otherId);
+                                if (otherLocComp.loc.x < 500.0f) {
+                                    inventory.orangeGem = true; // Collect orange gem
+                                    engine->RunScene("WallJump");
+                                } else if (otherLocComp.loc.x > 9000.0f) {
+                                    return kExit;
+                                } else {
+                                    inventory.blueGem = true; // Collect blue gem
+                                    engine->RunScene("Dash");
+                                }
+                                collisionComp.isGem = false;
+                                collisionComp.isFlag = true;
+                            } else if (collisionComp.isFlag) {
+                                auto& respawn = entityManager.template GetComponent<RespawnComponent>(otherId);
+                                respawn.loc = locComp.loc;
+                            } else {
+                                entityManager.RemoveEntity(id);
+                                score += 11;
 
-                            auto& sound = soundManager.GetSound("coin");
-                            sound.play();
+                                auto& sound = soundManager.GetSound("coin");
+                                sound.play();
+                            }
                             break;
                         }
                         else {
